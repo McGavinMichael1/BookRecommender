@@ -1,0 +1,13 @@
+[project]
+name = "bookrec"
+version = "0.1.0"
+description = "Content-based SFF book recommender"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
