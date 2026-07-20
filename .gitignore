@@ -20,6 +20,7 @@ venv/
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
 
 # Build output
 dist/
@@ -28,6 +29,9 @@ out/
 *.egg-info/
 
 # Data
+# Includes data/processed/descriptions.db, which holds third-party copyrighted
+# blurb text. It is kept in its own file so the main books.db contains only
+# CC-licensed data and never needs a provenance cleanup.
 data/**
 !data/**/
 !data/**/.gitkeep
