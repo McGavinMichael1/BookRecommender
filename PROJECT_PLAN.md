@@ -20,6 +20,11 @@ Popularity-driven recs (collaborative filtering, "people who bought X also bough
 - **Everything is offline bulk ETL.** Both ISFDB and Open Library publish dumps. No crawling, no rate limits, no API keys.
 - **Blurb text is stored separately and never redisplayed.** It's third-party copyrighted even though the surrounding metadata is CC BY / CC0. Embeddings derive from it; explanations are generated from tags and themes.
 
+## Division of labour
+Each phase below carries a **Claude's role** note. These are deliberate and load-bearing, not decoration — keep them when the plan is restructured.
+
+The rule behind them: Claude takes work that is unfamiliar-but-mechanical (parsing formats I don't know, wiring up libraries), and I take the design decisions and the parts where wrestling with the problem is the point. Schema design, normalization, dedup rules, and evaluation judgements are mine. If a task would leave me depending on code I don't understand at a layer that matters, it's mine.
+
 ---
 
 ## Phase 0 — Acquisition & data audit
@@ -28,6 +33,8 @@ Popularity-driven recs (collaborative filtering, "people who bought X also bough
 - [ ] Report field coverage **by notability band** — especially tag and blurb coverage
 
 **Why it's the gate:** if midlist books turn out to be sparsely tagged, the whole approach needs rethinking now rather than at Phase 5.
+
+**Claude's role:** build the fetch/verify tooling and generate the coverage report. I decide which fields are worth keeping and what the findings mean.
 
 ---
 
@@ -39,6 +46,8 @@ Popularity-driven recs (collaborative filtering, "people who bought X also bough
 - [ ] Collapse variant titles to their canonical parent, or edition counts split across duplicates and the notability signal is corrupted
 - [ ] Handle missing/inconsistent fields gracefully — this data will be messy
 
+**Claude's role:** the dump parsers only (mysqldump and Open Library) — unfamiliar formats, and low learning value for me. **I write the SQLite schema, the normalization, and the dedup rules myself.** That's where the design thinking is and where the data's messiness actually teaches me something.
+
 ---
 
 ## Phase 2 — Metadata & text feature analysis
@@ -46,6 +55,8 @@ Popularity-driven recs (collaborative filtering, "people who bought X also bough
 - [ ] How do tags, blurbs, awards, and series structure relate to each other?
 - [ ] Choose the notability band thresholds from the real edition-count distribution
 - [ ] Decide what goes into the text representation for embedding
+
+**Claude's role:** run queries and stats on request. The judgement calls — which fields carry signal, where the band thresholds land — are mine.
 
 ---
 
@@ -55,12 +66,16 @@ Popularity-driven recs (collaborative filtering, "people who bought X also bough
 - [ ] Similarity search (cosine nearest-neighbor first; revisit clustering/HDBSCAN once it works)
 - [ ] Popularity-agnostic *inside the embedding* — edition count is used for selection and ranking, never as a feature. Worth re-verifying as fields get added.
 
+**Claude's role:** help me pick and set up sentence-transformers and get a first pipeline running — new territory for me. I decide what goes into the representation.
+
 ---
 
 ## Phase 4 — Query interface (minimal)
 - [ ] CLI: input a book title → top-N similar books with a short "why similar" explanation
 - [ ] Explanations reference shared metadata/theme fields, not just a similarity score — and never quote blurb text
 - [ ] Explicit dedup/downweighting of same-author, same-series results (want *similar* books, not sequels)
+
+**Claude's role:** I build the core logic; may ask for help structuring the explanation-generation step.
 
 ---
 
@@ -69,6 +84,8 @@ Popularity-driven recs (collaborative filtering, "people who bought X also bough
 - [ ] Compare against a naive baseline (shared-tag lookup) to confirm the pipeline beats trivial filtering
 - [ ] Track failure modes explicitly (only same-author works, missing obvious comps, over-indexing on setting vs. theme)
 
+**Claude's role:** help me think through eval methodology — this is the part most people skip and I don't want to skip it. The judgements about whether a recommendation is good are mine alone.
+
 ---
 
 ## Phase 6 — LLM thematic profiles (deferred enhancement)
@@ -76,6 +93,8 @@ Popularity-driven recs (collaborative filtering, "people who bought X also bough
 - [ ] Run against a subset, spot-check for hallucination (LLMs invent plot details)
 - [ ] Flag low-confidence profiles for obscure books rather than silently generating fiction
 - [ ] **Must beat the Phase 3 baseline to justify its cost** — that's the whole reason it's last
+
+**Claude's role:** help design the prompt template and JSON schema for structured output, and think through hallucination-checking. I decide whether it earns its place.
 
 ---
 

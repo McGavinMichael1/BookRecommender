@@ -109,6 +109,12 @@ is a required audit output, not something discovered later.
 which is what makes it unit-testable against small handwritten fixtures rather than a
 multi-gigabyte file.
 
+**Ownership:** `schema.py` and `load.py` are written by hand, not by Claude. The schema
+and the normalization/dedup rules are the design decisions this phase exists to make,
+and every later phase is built on them. Claude writes the parsers (`mysqldump.py`,
+`openlibrary.py`, `dumps.py`) and the audit report — unfamiliar formats and reporting
+boilerplate. See the division-of-labour note in PROJECT_PLAN.md.
+
 Storage sits behind a thin interface so that a later move to Postgres + pgvector is a
 swap rather than a rewrite. SQLite is the v1 choice: it is genuinely strong for
 read-heavy single-node work and deploys as a file.
