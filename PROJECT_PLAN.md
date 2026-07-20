@@ -21,6 +21,30 @@ Popularity-driven recs (collaborative filtering, "people who bought X also bough
 
 **Claude's role:** sanity-check field coverage/gaps once I've pulled sample records; help me decide if a field is worth keeping.
 
+### Phase 0 findings (2026-07-03) — Open Library + ISFDB inspected; Google Books still pending
+
+Titles tested: *Empire of Silence*, *Dune*, *The Shadow of the Torturer* / *Shadow & Claw*, *Wasp* (1957); ISFDB pages also for *A Canticle for Leibowitz* and *Dungeon Crawler Carl*.
+
+**Open Library** (`search.json` with `fields=key,title,author_name,first_publish_year,subject,description`):
+- Coverage floor is better than feared — even a 1957 midlist title (*Wasp*) returned real subject tags and a description. Haven't yet found a true null case.
+- `subject` is a mixed bag: genuinely thematic tags ("unconventional warfare", "Gladiators") next to junk ("Fiction", "Fiction, science fiction, general").
+- **Popularity contamination:** bestseller tags ("New York Times bestseller", "nyt:mass-market-monthly=…") appear inside `subject`, and prestige language appears inside `description` prose (Dune's description names its Hugo/Nebula wins). Both leak popularity signal into anything embedded from these fields — must be filtered or the popularity-agnostic guarantee silently breaks.
+- Awards exist only as ad hoc strings in `subject` ("award:hugo_award=1966") — parseable with rules, not structured.
+- **Duplicate Work records for the same book:** *Empire of Silence* appeared under two different work keys; the *Shadow of the Torturer* solo record was nearly bare while the *Shadow & Claw* omnibus record was rich. Need a canonicalization rule for "which record is the book."
+- Descriptions are edition-dependent in tone and quality (library-neutral vs. back-cover marketing copy).
+
+**ISFDB** (manual site inspection — no JSON API; getting the data means the DB dump or scraping):
+- Structured fields are reliable and better than OL: Series + Series Number, and a proper Awards table (place/year/category) — it had a 2026 Clarke nomination OL knew nothing about.
+- Folksonomy tags are a lottery: rich for cataloguer-loved classics (*Canticle*: ~30 specific tags like "nuclear war", "canonization", "set in 3700s") but near-empty even for currently popular books (*Dungeon Crawler Carl*: one tag, one vote). Tag depth tracks decades of cataloguer attention and canon-list inclusion, not sales — useful where present, but can't be relied on.
+
+**Synthesis:** no single metadata source provides consistent thematic depth on demand. The structured skeleton (title/author/year/series/awards) is solidly coverable by OL + ISFDB combined; thematic signal is patchy in both. This is the evidence for why Phase 2 exists: the LLM thematic profile is the thematic backbone, not a supplement — metadata provides structure and grounding, the profile provides the content signal.
+
+**New open questions raised by Phase 0:**
+- Entity resolution across sources: how to match the same book between OL, ISFDB, and Google Books? ISBNs are edition-level not work-level, and older publications often lack them entirely (*Canticle*'s early printings show none). Title+author fuzzy matching is error-prone (see omnibus problem).
+- Canonical-record rule for OL's duplicate/multi-edition works.
+- Recommendation unit and series position: with ISFDB series numbers available, prefer recommending series entry points (book 1) over mid-series volumes.
+- Translations appear as separate records (e.g. *Das Imperium der Stille*) — probably filter to English-language originals early.
+
 ---
 
 ## Phase 1 — Metadata ingestion pipeline
