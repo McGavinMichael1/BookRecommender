@@ -33,7 +33,10 @@ from pathlib import Path
 import httpx
 
 _CHUNK = 1024 * 1024
-_GZIP_MAGIC = b"\x1f\x8b"
+
+# Keyed by suffix: ISFDB publishes .zip, Open Library .gz. Checking a zip against
+# the gzip magic would report every good ISFDB download as corrupt.
+_MAGIC = {".gz": (b"\x1f\x8b",), ".zip": (b"PK\x03\x04", b"PK\x05\x06")}
 
 Progress = Callable[[int, int], None]
 
@@ -84,7 +87,7 @@ DUMPS: dict[str, DumpSpec] = {
     ),
     "isfdb": DumpSpec(
         name="isfdb",
-        filename="isfdb.backup.gz",
+        filename="isfdb.backup.zip",
         url=None,
         licence="CC BY 4.0",
         attribution="Internet Speculative Fiction Database (isfdb.org), licensed CC BY 4.0",
@@ -95,8 +98,8 @@ DUMPS: dict[str, DumpSpec] = {
             "automated fetches.\n"
             "\n"
             "  1. Open https://isfdb.org/wiki/index.php/ISFDB_Downloads in a browser\n"
-            "  2. Download the most recent MySQL backup (backup-*.gz)\n"
-            "  3. Save it as data/raw/isfdb.backup.gz\n"
+            "  2. Download the most recent MySQL backup (backup-*.zip)\n"
+            "  3. Save it as data/raw/isfdb.backup.zip\n"
             "\n"
             "Then re-run this script to verify it and record its provenance."
         ),
@@ -114,9 +117,14 @@ def verify(spec: DumpSpec, raw_dir: Path) -> DumpStatus:
     part = _part_path(path)
 
     if path.exists():
+        expected = _MAGIC.get(path.suffix, ())
         with path.open("rb") as fh:
-            magic = fh.read(2)
-        state = DumpState.PRESENT if magic == _GZIP_MAGIC else DumpState.CORRUPT
+            header = fh.read(max((len(m) for m in expected), default=0))
+        state = (
+            DumpState.PRESENT
+            if any(header.startswith(m) for m in expected)
+            else DumpState.CORRUPT
+        )
         return DumpStatus(spec, state, path.stat().st_size, path)
 
     if part.exists():

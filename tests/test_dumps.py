@@ -228,3 +228,42 @@ def test_verify_reports_corrupt_when_the_file_is_not_gzip(tmp_path):
     status = verify(SPEC, tmp_path)
 
     assert status.state is DumpState.CORRUPT
+
+
+ZIP_SPEC = DumpSpec(
+    name="isfdb",
+    filename="isfdb.backup.zip",
+    url=None,
+    licence="CC BY 4.0",
+    attribution="ISFDB",
+    manual_instructions="Download it by hand from https://isfdb.org/wiki/index.php/ISFDB_Downloads",
+)
+
+# The smallest thing that is genuinely a zip: an empty archive is just the
+# end-of-central-directory record.
+ZIP_CONTENT = b"PK\x05\x06" + b"\x00" * 18
+
+
+def test_verify_reports_present_for_a_complete_zip(tmp_path):
+    """ISFDB publishes its backups as .zip, not .gz. Checking a zip against the
+    gzip magic would report every good download as corrupt."""
+    (tmp_path / ZIP_SPEC.filename).write_bytes(ZIP_CONTENT)
+
+    status = verify(ZIP_SPEC, tmp_path)
+
+    assert status.state is DumpState.PRESENT
+
+
+def test_verify_reports_corrupt_when_a_zip_named_file_is_not_zip(tmp_path):
+    (tmp_path / ZIP_SPEC.filename).write_bytes(b"<html>403 Forbidden</html>")
+
+    status = verify(ZIP_SPEC, tmp_path)
+
+    assert status.state is DumpState.CORRUPT
+
+
+def test_registry_expects_the_isfdb_zip_the_site_actually_serves(tmp_path):
+    from bookrec.dumps import DUMPS
+
+    assert DUMPS["isfdb"].filename == "isfdb.backup.zip"
+    assert "isfdb.backup.zip" in DUMPS["isfdb"].manual_instructions

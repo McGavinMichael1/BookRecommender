@@ -57,7 +57,9 @@ Contents of `data/` are gitignored (only `.gitkeep` is tracked) — never commit
   often richer than the solo ones (*Shadow of the Torturer* vs *Shadow & Claw*). Canonicalization
   is an open question — don't assume one record per book.
 - **ISFDB has no JSON API and returns 403 to automated fetches.** Its dump is a manual,
-  one-time download (`data/raw/isfdb.backup.gz`). Its structured fields (series, awards) are
+  one-time download, published as a **zip**, not gzip (`data/raw/isfdb.backup.zip`) — the
+  Open Library dumps are gzip, so the two need different handling. Its structured fields
+  (series, awards) are
   reliable; its folksonomy tags are not, especially for recent titles.
 - **Variant titles collapse to their canonical parent.** Otherwise one novel appears several
   times with its edition count split across the copies, corrupting the notability signal
