@@ -10,6 +10,8 @@ import gzip
 from scripts.fetch_dumps import main
 
 CONTENT = gzip.compress(b"payload\n")
+# ISFDB publishes .zip; an empty archive is just the end-of-central-directory record.
+ZIP_CONTENT = b"PK\x05\x06" + b"\x00" * 18
 
 
 def test_check_reports_everything_missing_and_fails(tmp_path, capsys):
@@ -28,8 +30,9 @@ def test_check_explains_the_manual_isfdb_download(tmp_path, capsys):
 
 
 def test_check_succeeds_once_every_dump_is_present(tmp_path, capsys):
-    for name in ("ol_dump_editions_latest.txt.gz", "ol_dump_works_latest.txt.gz", "isfdb.backup.gz"):
+    for name in ("ol_dump_editions_latest.txt.gz", "ol_dump_works_latest.txt.gz"):
         (tmp_path / name).write_bytes(CONTENT)
+    (tmp_path / "isfdb.backup.zip").write_bytes(ZIP_CONTENT)
 
     exit_code = main(["--check", "--raw-dir", str(tmp_path)])
 

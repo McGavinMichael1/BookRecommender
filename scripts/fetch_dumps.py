@@ -51,7 +51,7 @@ def _fetch_all(specs, raw_dir: Path) -> None:
                 continue
             if status.state is DumpState.CORRUPT:
                 print(
-                    f"{spec.name}: {status.path} is not a gzip file. Delete it and "
+                    f"{spec.name}: {status.path} is not a valid archive. Delete it and "
                     "re-run — a partial or error-page download will not parse.",
                     file=sys.stderr,
                 )
