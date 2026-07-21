@@ -112,14 +112,8 @@ requested record type, and let the caller decide what is a book.
 - Missing fields become `NULL`, never a crash. Unmatched ISBNs get logged with counts,
   never silently dropped.
 
-## Two things to sort out
+## Still to sort out
 
-- **`CLAUDE.md` is stale.** It predates the metadata-first restructure and still describes
-  the old shape: LLM thematic profiles as Phase 2 rather than deferred Phase 6, Open
-  Library accessed by API and pagination rather than by bulk dump, and
-  `uv run python scripts/<x>.py`, which does not work for `fetch_dumps.py`. Its hard
-  constraints section is still good and still correct. Worth a pass — Mike's call, since it
-  encodes the working agreement.
 - **The ISBN match rate is still the riskiest unknown in the design.** The Phase 0 findings
   already flag that ISBNs are edition-level, not work-level, and that older printings often
   lack them entirely (*A Canticle for Leibowitz* shows none). If the match rate comes back
